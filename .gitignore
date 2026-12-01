@@ -1,0 +1,21 @@
+# Dependencies and build outputs
+node_modules/
+**/node_modules/
+dist/
+coverage/
+.vite/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+**/local.settings.json
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+.azure/.preview-temp/

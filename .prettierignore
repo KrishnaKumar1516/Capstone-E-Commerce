@@ -1,0 +1,6 @@
+**/node_modules/
+**/dist/
+**/package-lock.json
+.azure/project-plan.md
+.azure/.preview-temp/
+.env.example

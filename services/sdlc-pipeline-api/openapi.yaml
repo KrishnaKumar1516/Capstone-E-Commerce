@@ -1,0 +1,168 @@
+openapi: 3.0.3
+info:
+  title: SDLC Pipeline API
+  version: 1.0.0
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      responses:
+        '200': { description: Healthy or degraded dependencies }
+        '503': { description: All essential dependencies unhealthy }
+  /openapi.json:
+    get:
+      responses:
+        '200': { description: OpenAPI 3.0 contract for authenticated users }
+        '401': { description: Missing or invalid bearer token }
+  /auth/register:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12, maxLength: 128 }
+      responses:
+        '201': { description: Account created and bearer token issued }
+        '409': { description: Email already registered }
+  /auth/login:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Authenticated user and signed bearer token }
+        '401': { description: Invalid credentials }
+  /auth/me:
+    get:
+      responses:
+        '200': { description: Current authenticated user }
+        '401': { description: Missing or invalid token }
+  /stories:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, source, sourceKey, acceptanceCriteria]
+              properties:
+                title: { type: string }
+                source: { type: string, enum: [Jira, Azure Boards, Manual entry] }
+                sourceKey: { type: string }
+                acceptanceCriteria: { type: string }
+      responses:
+        '201': { description: Story and initial workflow created }
+        '422': { description: Invalid request }
+    get:
+      responses:
+        '200': { description: Stories with progress }
+  /stories/{storyId}:
+    parameters:
+      - $ref: '#/components/parameters/storyId'
+    get:
+      responses:
+        '200': { description: Story, stages, artifacts, and audit history }
+        '404': { description: Story not found }
+  /stories/{storyId}/stages/{stageId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/storyId'
+      - $ref: '#/components/parameters/stageId'
+    post:
+      requestBody: { $ref: '#/components/requestBodies/stageAction' }
+      responses:
+        '200': { description: Stage approved and next stage unlocked }
+        '409': { description: Workflow gate conflict }
+  /stories/{storyId}/stages/{stageId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/storyId'
+      - $ref: '#/components/parameters/stageId'
+    post:
+      requestBody: { $ref: '#/components/requestBodies/stageAction' }
+      responses:
+        '200': { description: Stage rejected and audit event recorded }
+        '409': { description: Workflow gate conflict }
+  /stories/{storyId}/stages/{stageId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/storyId'
+      - $ref: '#/components/parameters/stageId'
+    post:
+      requestBody: { $ref: '#/components/requestBodies/stageAction' }
+      responses:
+        '201': { description: Retry attempt started and lineage recorded }
+        '409': { description: Stage is not rejected }
+  /stories/{storyId}/artifacts/{artifactId}:
+    parameters:
+      - $ref: '#/components/parameters/storyId'
+      - name: artifactId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      responses:
+        '200': { description: Artifact file bytes }
+        '404': { description: Artifact not found }
+  /audit:
+    get:
+      parameters:
+        - name: storyId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+        - name: eventType
+          in: query
+          schema: { type: string }
+      responses:
+        '200': { description: Filtered immutable audit events }
+        '422': { description: Invalid filters }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    storyId:
+      name: storyId
+      in: path
+      required: true
+      schema: { type: string }
+    stageId:
+      name: stageId
+      in: path
+      required: true
+      schema: { type: string }
+  requestBodies:
+    stageAction:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason: { type: string, minLength: 3, maxLength: 2000 }

@@ -1,0 +1,21 @@
+{
+  "name": "sdlc-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "npm --prefix services/sdlc-pipeline-api run build && npm --prefix services/sdlc-pipeline-web run build",
+    "test": "npm --prefix services/sdlc-pipeline-api test && npm --prefix services/sdlc-pipeline-web test",
+    "test:api": "npm --prefix services/sdlc-pipeline-api test",
+    "test:web": "npm --prefix services/sdlc-pipeline-web test",
+    "lint": "eslint services/sdlc-pipeline-api/src services/sdlc-pipeline-api/tests services/sdlc-pipeline-web/src services/sdlc-pipeline-web/vite.config.ts",
+    "format": "prettier --write docker-compose.yml package.json .eslintrc.json .prettierrc.json services/shared services/sdlc-pipeline-api services/sdlc-pipeline-web",
+    "format:check": "prettier --check docker-compose.yml package.json .eslintrc.json .prettierrc.json services/shared services/sdlc-pipeline-api services/sdlc-pipeline-web"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.26.0",
+    "@typescript-eslint/parser": "^8.26.0",
+    "eslint": "^8.57.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.9.2"
+  }
+}
