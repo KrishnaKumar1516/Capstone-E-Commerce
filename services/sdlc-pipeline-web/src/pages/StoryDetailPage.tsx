@@ -60,7 +60,11 @@ export function StoryDetailPage() {
   const [reason, setReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(
-    location.state?.created ? 'Story created. Your workflow is ready for its first review.' : null,
+    location.state?.created
+      ? location.state?.jiraIssue?.key
+        ? `Story created and linked to Jira issue ${location.state.jiraIssue.key}.`
+        : 'Story created. Your workflow is ready for its first review.'
+      : null,
   );
   const [saving, setSaving] = useState(false);
 
@@ -156,7 +160,17 @@ export function StoryDetailPage() {
 
           {actionNotice && (
             <MessageBar intent="success">
-              <MessageBarBody>{actionNotice}</MessageBarBody>
+              <MessageBarBody>
+                {actionNotice}
+                {location.state?.jiraIssue?.url && (
+                  <>
+                    {' '}
+                    <a href={location.state.jiraIssue.url} target="_blank" rel="noreferrer">
+                      Open Jira issue
+                    </a>
+                  </>
+                )}
+              </MessageBarBody>
             </MessageBar>
           )}
           {actionError && <ErrorState error={actionError} retry={() => setActionError(null)} />}

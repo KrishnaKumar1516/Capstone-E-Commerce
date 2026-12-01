@@ -5,6 +5,7 @@ export type ErrorCode =
   | 'CONFLICT'
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
+  | 'INTEGRATION_ERROR'
   | 'INTERNAL_ERROR';
 
 export interface ErrorResponse {

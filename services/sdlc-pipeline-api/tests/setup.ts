@@ -23,6 +23,14 @@ export const storage = {
   delete: vi.fn(async () => undefined),
   healthCheck: vi.fn(async () => true),
 };
+export const jira = {
+  createIssue: vi.fn(async () => ({
+    id: 'jira-id-123',
+    key: 'COM-321',
+    url: 'https://example.atlassian.net/browse/COM-321',
+  })),
+  isConfigured: vi.fn(() => true),
+};
 
 beforeEach(() => {
   database = new MockDatabaseService();
@@ -31,6 +39,7 @@ beforeEach(() => {
     database,
     auth,
     storage,
+    jira,
   });
 });
 

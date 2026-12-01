@@ -13,8 +13,10 @@ export async function health(
 ): Promise<HttpResponseInit> {
   return runHttp(request, context, async () => {
     let checks = { database: false, storage: false };
+    let jiraConfigured = false;
     try {
       const services = getServices();
+      jiraConfigured = services.jira.isConfigured();
       const results = await Promise.allSettled([
         services.database.healthCheck(),
         services.storage.healthCheck(),
@@ -35,6 +37,7 @@ export async function health(
         services: {
           database: checks.database ? 'healthy' : 'unhealthy',
           storage: checks.storage ? 'healthy' : 'unhealthy',
+          jira: jiraConfigured ? 'configured' : 'not-configured',
         },
       },
     };

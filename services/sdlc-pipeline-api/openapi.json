@@ -11,7 +11,7 @@
       "get": {
         "security": [],
         "responses": {
-          "200": { "description": "Healthy or degraded essential services" },
+          "200": { "description": "Health of required dependencies and Jira configuration status" },
           "503": { "description": "All essential services are unhealthy" }
         }
       }
@@ -64,9 +64,15 @@
       "post": {
         "requestBody": { "$ref": "#/components/requestBodies/createStory" },
         "responses": {
-          "201": { "description": "Story and initial workflow created" },
+          "201": {
+            "description": "Story, initial workflow, and Jira issue created when source is Jira"
+          },
           "401": { "description": "Missing or invalid bearer token" },
-          "422": { "description": "Invalid story input" }
+          "422": { "description": "Invalid story input" },
+          "502": { "description": "Jira issue creation failed" },
+          "500": {
+            "description": "Jira issue was created but the workflow record could not be saved"
+          }
         }
       }
     },

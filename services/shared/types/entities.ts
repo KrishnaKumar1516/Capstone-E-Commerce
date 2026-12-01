@@ -120,6 +120,10 @@ export interface CreateStoryResponse {
   storyId: string;
   status: StoryStatus;
   currentStage: string;
+  jiraIssue?: {
+    key: string;
+    url: string;
+  };
 }
 
 export interface StageActionResponse {
@@ -146,6 +150,7 @@ export interface HealthResponse {
   services: {
     database: 'healthy' | 'unhealthy';
     storage: 'healthy' | 'unhealthy';
+    jira: 'configured' | 'not-configured';
   };
 }
 

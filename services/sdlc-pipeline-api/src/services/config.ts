@@ -13,6 +13,13 @@ export interface AppConfig {
   jwtAudience: string;
   jwtTtlSeconds: number;
   port: number;
+  jiraDeployment?: 'cloud' | 'data_center';
+  jiraBaseUrl?: string;
+  jiraProjectKey?: string;
+  jiraIssueType?: string;
+  jiraEmail?: string;
+  jiraApiToken?: string;
+  jiraPersonalAccessToken?: string;
 }
 
 export function requireSetting(name: string): string {
@@ -43,5 +50,15 @@ export function loadConfig(): AppConfig {
     jwtAudience: process.env.JWT_AUDIENCE ?? 'sdlc-pipeline-web',
     jwtTtlSeconds: Number(process.env.JWT_TTL_SECONDS ?? 900),
     port: Number(process.env.PORT ?? 7071),
+    jiraDeployment:
+      process.env.JIRA_DEPLOYMENT === 'cloud' || process.env.JIRA_DEPLOYMENT === 'data_center'
+        ? process.env.JIRA_DEPLOYMENT
+        : undefined,
+    jiraBaseUrl: process.env.JIRA_BASE_URL,
+    jiraProjectKey: process.env.JIRA_PROJECT_KEY,
+    jiraIssueType: process.env.JIRA_ISSUE_TYPE ?? 'Story',
+    jiraEmail: process.env.JIRA_EMAIL,
+    jiraApiToken: process.env.JIRA_API_TOKEN,
+    jiraPersonalAccessToken: process.env.JIRA_PERSONAL_ACCESS_TOKEN,
   };
 }

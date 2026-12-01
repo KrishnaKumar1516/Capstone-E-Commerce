@@ -30,6 +30,10 @@ export interface CreateStoryResponse {
   storyId: string;
   status: StoryStatus;
   currentStage: string;
+  jiraIssue?: {
+    key: string;
+    url: string;
+  };
 }
 
 export interface Stage {
@@ -98,8 +102,8 @@ export interface AuditFilters {
 }
 
 export interface HealthResponse {
-  status: 'healthy';
-  services: { database: string; storage: string };
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  services: { database: string; storage: string; jira: 'configured' | 'not-configured' };
 }
 
 export interface CurrentUser {

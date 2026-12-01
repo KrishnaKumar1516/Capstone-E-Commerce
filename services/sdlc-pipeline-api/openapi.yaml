@@ -11,7 +11,7 @@ paths:
     get:
       security: []
       responses:
-        '200': { description: Healthy or degraded dependencies }
+        '200': { description: Health of required dependencies and Jira configuration status }
         '503': { description: All essential dependencies unhealthy }
   /openapi.json:
     get:
@@ -71,7 +71,9 @@ paths:
                 sourceKey: { type: string }
                 acceptanceCriteria: { type: string }
       responses:
-        '201': { description: Story and initial workflow created }
+        '201': { description: Story, initial workflow, and Jira issue created when source is Jira }
+        '502': { description: Jira issue creation failed }
+        '500': { description: Jira issue was created but the workflow record could not be saved }
         '422': { description: Invalid request }
     get:
       responses:

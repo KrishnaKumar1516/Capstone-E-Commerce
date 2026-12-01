@@ -112,8 +112,14 @@ function stageAction(
 export const mockClient: ApiClient = {
   async health(): Promise<HealthResponse> {
     return state(
-      { status: 'healthy', services: { database: 'connected', storage: 'connected' } },
-      { status: 'healthy', services: { database: 'unknown', storage: 'unknown' } },
+      {
+        status: 'healthy',
+        services: { database: 'connected', storage: 'connected', jira: 'not-configured' },
+      },
+      {
+        status: 'healthy',
+        services: { database: 'unknown', storage: 'unknown', jira: 'not-configured' },
+      },
     );
   },
   async createStory(input: CreateStoryInput) {
@@ -131,7 +137,8 @@ export const mockClient: ApiClient = {
     stories.unshift(story);
     const detail = createStoryDetail(story);
     detail.story.source = input.source;
-    detail.story.sourceKey = input.sourceKey;
+    detail.story.sourceKey =
+      input.source === 'Jira' ? `${input.sourceKey}-${generatedId}` : input.sourceKey;
     detail.story.userStory = input.acceptanceCriteria;
     details.set(id, detail);
     return state(

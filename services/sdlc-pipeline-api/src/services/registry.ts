@@ -13,11 +13,14 @@ import {
   ManagedIdentityBlobClientProvider,
 } from './storage';
 import { loadConfig } from './config';
+import { JiraRestService } from './jira';
+import type { IJiraService } from './interfaces/IJiraService';
 
 export interface ServiceRegistry {
   database: IDatabaseService;
   storage: IStorageService;
   auth: IAuthService;
+  jira: IJiraService;
 }
 
 let services: ServiceRegistry | null = null;
@@ -42,7 +45,8 @@ export function initializeServices(): ServiceRegistry {
   const database = new PostgresDatabaseService(databaseProvider.createPool());
   const storage = BlobStorageService.fromProvider(blobProvider);
   const auth = new JwtAuthService(database, config);
-  services = { database, storage, auth };
+  const jira = new JiraRestService(config);
+  services = { database, storage, auth, jira };
   return services;
 }
 

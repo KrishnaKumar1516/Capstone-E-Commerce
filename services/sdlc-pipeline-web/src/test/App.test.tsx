@@ -70,6 +70,7 @@ describe('Northstar frontend', () => {
       await screen.findByText('Add acceptance criteria with at least 20 characters.'),
     ).toBeInTheDocument();
     expect(createStory).not.toHaveBeenCalled();
+    expect(screen.getByText(/Preview mode uses local data only/)).toBeInTheDocument();
   });
 
   it('allows sign out, exposes account creation, and signs back in', async () => {

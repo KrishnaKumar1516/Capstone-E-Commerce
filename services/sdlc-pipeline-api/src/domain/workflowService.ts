@@ -13,6 +13,7 @@ import type {
 import type { CreateStoryInput } from '../../../shared/schemas/validation';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/errorTypes';
 import type { IDatabaseService } from '../services/interfaces/IDatabaseService';
+import type { JiraIssueReference } from '../services/interfaces/IJiraService';
 
 const STAGE_TEMPLATES = [
   ['requirements', 'Requirements', 'Customer outcomes, acceptance criteria, and scope.'],
@@ -26,7 +27,7 @@ const STAGE_TEMPLATES = [
 export class WorkflowService {
   constructor(private readonly database: IDatabaseService) {}
 
-  async createStory(input: CreateStoryInput, user: CurrentUser) {
+  async createStory(input: CreateStoryInput, user: CurrentUser, jiraIssue?: JiraIssueReference) {
     const now = new Date().toISOString();
     const id = randomUUID();
     const story: StoryRecord = {
@@ -42,7 +43,7 @@ export class WorkflowService {
       updated: now,
       status: 'In progress',
       source: input.source,
-      sourceKey: input.sourceKey,
+      sourceKey: jiraIssue?.key ?? input.sourceKey,
       acceptanceCriteria: input.acceptanceCriteria,
       description: 'A new story submitted to the SDLC workflow for review and traceable delivery.',
       userStory: input.title,
@@ -65,6 +66,18 @@ export class WorkflowService {
     await this.database.transaction(async (trx) => {
       await trx.create('stories', story);
       for (const stage of stages) await trx.create('stages', stage);
+      if (jiraIssue) {
+        await trx.create<AuditEvent>('auditEvents', {
+          id: randomUUID(),
+          eventType: 'Jira issue linked',
+          storyId: id,
+          actor: user.name,
+          actorId: user.id,
+          reason: `Created Jira issue ${jiraIssue.key}`,
+          timestamp: now,
+          metadata: { jiraIssueId: jiraIssue.id, jiraIssueUrl: jiraIssue.url },
+        });
+      }
     });
     return { storyId: id, status: story.status, currentStage: story.currentStage };
   }

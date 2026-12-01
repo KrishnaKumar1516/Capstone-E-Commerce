@@ -13,9 +13,10 @@ import { register } from '../../src/functions/register';
 import { login } from '../../src/functions/login';
 import { me } from '../../src/functions/me';
 import { openApi } from '../../src/functions/openApi';
-import { auth, database, storage, testUser } from '../setup';
+import { auth, database, jira, storage, testUser } from '../setup';
 import type { AuditEvent, Artifact, Stage, StoryRecord } from '../../../shared/types/entities';
 import { UnauthorizedError } from '../../src/errors/errorTypes';
+import { AppError } from '../../src/errors/errorTypes';
 
 const context = { invocationId: 'invocation-test', functionName: 'test' } as InvocationContext;
 function request(
@@ -91,19 +92,52 @@ describe('HTTP handlers', () => {
     expect(result.jsonBody).toMatchObject({ status: 'unhealthy' });
   });
 
-  it('creates a story with initial stages and rejects an invalid body', async () => {
+  it('creates a Jira issue and linked story with initial stages', async () => {
     const input = {
       title: 'Subscription pause',
       source: 'Jira',
-      sourceKey: 'COM-12',
+      sourceKey: 'COM',
       acceptanceCriteria: 'Customers can pause for one billing cycle.',
     };
     const response = await createStory(request({ body: input }), context);
     expect(response.status).toBe(201);
+    expect(jira.createIssue).toHaveBeenCalledWith({
+      title: input.title,
+      acceptanceCriteria: input.acceptanceCriteria,
+      projectKey: input.sourceKey,
+    });
     expect(database.collections.get('stories')?.size).toBe(1);
     expect(database.collections.get('stages')?.size).toBe(6);
+    expect(database.collections.get('stories')?.get(response.jsonBody.storyId)).toMatchObject({
+      sourceKey: 'COM-321',
+    });
+    expect(database.collections.get('auditEvents')?.size).toBe(1);
+    expect(response.jsonBody.jiraIssue).toEqual({
+      key: 'COM-321',
+      url: 'https://example.atlassian.net/browse/COM-321',
+    });
     const invalid = await createStory(request({ body: { ...input, title: 'x' } }), context);
     expect(invalid.status).toBe(422);
+  });
+
+  it('does not create a pipeline story when Jira rejects issue creation', async () => {
+    jira.createIssue.mockRejectedValueOnce(
+      new AppError(502, 'INTEGRATION_ERROR', 'Could not reach Jira.'),
+    );
+    const response = await createStory(
+      request({
+        body: {
+          title: 'Subscription pause',
+          source: 'Jira',
+          sourceKey: 'COM',
+          acceptanceCriteria: 'Customers can pause for one billing cycle.',
+        },
+      }),
+      context,
+    );
+    expect(response.status).toBe(502);
+    expect(await database.count('stories')).toBe(0);
+    expect(response.jsonBody.error.message).toBe('Could not reach Jira.');
   });
 
   it('lists stories and rejects requests without an authenticated user', async () => {

@@ -26,10 +26,12 @@ import { useResource } from '../hooks/useResource';
 const initialForm: CreateStoryInput = {
   title: 'US-321 Subscription pause and resume',
   source: 'Jira',
-  sourceKey: 'COM-321',
+  sourceKey: import.meta.env.VITE_JIRA_PROJECT_KEY ?? 'COM',
   acceptanceCriteria:
     'Customers can pause a subscription for 1–3 billing cycles, with prorated billing and confirmation.',
 };
+const previewMode = import.meta.env.VITE_API_MODE !== 'live';
+const configuredJiraProject = import.meta.env.VITE_JIRA_PROJECT_KEY ?? 'COM';
 
 export function StoryIntakePage() {
   const navigate = useNavigate();
@@ -59,7 +61,9 @@ export function StoryIntakePage() {
     setSaving(true);
     try {
       const created = await api.createStory(form);
-      navigate(`/stories/${created.storyId}`, { state: { created: true } });
+      navigate(`/stories/${created.storyId}`, {
+        state: { created: true, jiraIssue: created.jiraIssue },
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to start the workflow.');
     } finally {
@@ -119,9 +123,14 @@ export function StoryIntakePage() {
                 <Dropdown
                   value={form.source}
                   selectedOptions={[form.source]}
-                  onOptionSelect={(_event, data) =>
-                    setForm((current) => ({ ...current, source: data.optionValue as StorySource }))
-                  }
+                  onOptionSelect={(_event, data) => {
+                    const source = data.optionValue as StorySource;
+                    setForm((current) => ({
+                      ...current,
+                      source,
+                      ...(source === 'Jira' ? { sourceKey: configuredJiraProject } : {}),
+                    }));
+                  }}
                 >
                   <Option value="Jira">Jira</Option>
                   <Option value="Azure Boards">Azure Boards</Option>
@@ -129,17 +138,18 @@ export function StoryIntakePage() {
                 </Dropdown>
               </Field>
               <Field
-                label="Source key"
+                label={form.source === 'Jira' ? 'Jira project key' : 'Source key'}
                 required
                 validationState={submitted && keyError ? 'error' : 'none'}
                 validationMessage={submitted ? keyError : undefined}
               >
                 <Input
+                  disabled={form.source === 'Jira'}
                   value={form.sourceKey}
                   onChange={(_event, data) =>
                     setForm((current) => ({ ...current, sourceKey: data.value }))
                   }
-                  placeholder="e.g. COM-321"
+                  placeholder={form.source === 'Jira' ? 'Configured by the server' : 'e.g. COM-321'}
                 />
               </Field>
             </div>
@@ -166,21 +176,31 @@ export function StoryIntakePage() {
               <CardHeader
                 header={
                   <div>
-                    <Text weight="semibold">Jira source synchronization</Text>
+                    <Text weight="semibold">Jira issue creation</Text>
                     <Text className="section-description">
-                      Source fields stay linked to this workflow.
+                      A Jira issue is created when a live workflow is submitted.
                     </Text>
                   </div>
                 }
                 action={
                   <span
-                    className={`status-pill ${sourceStatus.error ? 'status-pill--danger' : 'status-pill--success'}`}
+                    className={`status-pill ${
+                      previewMode
+                        ? 'status-pill--info'
+                        : sourceStatus.error || sourceStatus.data?.services.jira !== 'configured'
+                          ? 'status-pill--danger'
+                          : 'status-pill--success'
+                    }`}
                   >
-                    {sourceStatus.error
-                      ? 'Unavailable'
-                      : sourceStatus.loading
-                        ? 'Checking'
-                        : 'Connected'}
+                    {previewMode
+                      ? 'Preview only'
+                      : sourceStatus.error
+                        ? 'Unavailable'
+                        : sourceStatus.loading
+                          ? 'Checking'
+                          : sourceStatus.data?.services.jira === 'configured'
+                            ? 'Configured'
+                            : 'Not configured'}
                   </span>
                 }
               />
@@ -188,6 +208,15 @@ export function StoryIntakePage() {
                 <LoadingState label="Checking source connection" />
               ) : sourceStatus.error ? (
                 <ErrorState error={sourceStatus.error} retry={sourceStatus.retry} />
+              ) : previewMode ? (
+                <Text>
+                  Preview mode uses local data only. Submitting here will not create a Jira issue.
+                </Text>
+              ) : sourceStatus.data?.services.jira !== 'configured' ? (
+                <Text>
+                  Configure Jira credentials and project settings on the API server before
+                  submitting a Jira story.
+                </Text>
               ) : sourceStatus.data?.services.database === 'unknown' ? (
                 <EmptyState
                   title="Source connection needs setup"
@@ -199,7 +228,10 @@ export function StoryIntakePage() {
                   }
                 />
               ) : (
-                <Text>Ready to check Jira for the latest story fields and updates.</Text>
+                <Text>
+                  Submitting this story will create a Jira issue in project {configuredJiraProject}.
+                  The API checks project permissions when creating it.
+                </Text>
               )}
             </Card>
             {error && <ErrorState error={error} retry={() => setError(null)} />}
