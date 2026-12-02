@@ -19,3 +19,11 @@ Thumbs.db
 *.log
 npm-debug.log*
 .azure/.preview-temp/
+
+# Python bytecode and local environments
+**/__pycache__/
+**/*.py[cod]
+**/*.pyo
+**/.pytest_cache/
+**/.venv/
+**/venv/
